@@ -52,7 +52,7 @@ Settings at the top of the script:
 With `LOG_FOR_SET_TIME = False`, start the logger first, then start the charge on the charger.
 
 ## Plotting
-
+This script is written by AI.
 Plot the newest run in `charge_log.csv`:
 
 ```bash
