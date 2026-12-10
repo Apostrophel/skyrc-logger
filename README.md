@@ -28,6 +28,82 @@ id -nG
 ```
 
 
+## Windows with WSL (Ubuntu)
+
+WSL2 cannot see USB devices by default. The charger is passed through from Windows with
+[usbipd-win](https://github.com/dorssel/usbipd-win).
+
+### One-time setup
+
+**In WSL (Ubuntu):**
+
+1. Install the venv module and the libusb backend. Without libusb, pyusb fails with "No backend available".
+   ```bash
+   sudo apt update
+   sudo apt install python3-venv libusb-1.0-0 usbutils
+   ```
+2. Create a fresh venv in WSL with `python3 -m venv .venv`, then install the packages as in [Setup](#setup).
+   Don't reuse a venv made on another machine. Keep the project in the Linux filesystem (`~/...`), not under `/mnt/c/...`.
+3. Enable systemd so that udev runs and applies the permission rule. Add this to `/etc/wsl.conf`:
+   ```ini
+   [boot]
+   systemd=true
+   ```
+4. Add the udev rule and the `plugdev` group as in [Setup](#setup). If `plugdev` doesn't exist, create it first with `sudo groupadd plugdev`.
+
+**In Windows (admin PowerShell):**
+
+5. Install usbipd. Open a **new** PowerShell window afterwards so that `usbipd` is on the PATH.
+   ```powershell
+   winget install usbipd
+   ```
+6. If `usbipd attach` later warns that a firewall blocks TCP port 3240, allow it on the WSL adapter:
+   ```powershell
+   $wsl = (Get-NetAdapter | Where-Object Name -like "vEthernet (WSL*").Name
+   New-NetFirewallRule -DisplayName "usbipd (WSL)" -Direction Inbound -Protocol TCP -LocalPort 3240 `
+     -Action Allow -Profile Any -InterfaceAlias $wsl
+   ```
+   On managed PCs a Group Policy can ignore local rules for the Public profile, which includes WSL.
+   Switching WSL to mirrored networking worked here. Check with IT first on a managed PC.
+   Put this in `%UserProfile%\.wslconfig`:
+   ```ini
+   [wsl2]
+   networkingMode=mirrored
+   ```
+7. Restart WSL so that steps 3 and 6 take effect, and the new group is picked up:
+   ```powershell
+   wsl --shutdown
+   ```
+8. With the charger plugged in and switched on, find its BUSID (VID:PID `0000:0001`) and share it. This is needed only once per device:
+   ```powershell
+   usbipd list
+   usbipd bind --busid <BUSID>
+   ```
+
+### Each session
+
+1. Open a WSL terminal and keep it open.
+2. In PowerShell, attach the charger to WSL. The firewall warning can be ignored if the device shows up.
+   ```powershell
+   usbipd attach --wsl --busid <BUSID>
+   ```
+3. In WSL, check that the charger is visible and accessible:
+   ```bash
+   lsusb                              # should list ID 0000:0001 (Bus XXX Device YYY)
+   ls -l /dev/bus/usb/XXX/YYY         # group should be plugdev, crw-rw----
+   ```
+4. Run the logger as described under [Logging](#logging).
+5. When finished, release the charger back to Windows with `usbipd detach --busid <BUSID>`.
+
+### Troubleshooting
+
+- **`usbipd` not recognised:** open a new PowerShell window, or call `"C:\Program Files\usbipd-win\usbipd.exe"` directly.
+- **`ensurepip is not available` / `python3.x-venv` not found:** run `sudo apt update`, then install `python3-venv` and create the venv with `python3`.
+- **`Errno 13 Access denied`:** udev has not applied the rule. Check that systemd is enabled, that `id -nG` lists `plugdev`, and re-attach the charger.
+- **`lsusb` shows nothing, but `attach` says the device is already attached:** the attachment is stale, usually after `wsl --shutdown`. Run `usbipd detach --busid <BUSID>`, then attach again.
+  If that fails, re-plug the USB cable or run `Restart-Service usbipd` (admin). To avoid this, detach before shutting WSL down.
+
+
 ## Logging
 
 Connect the charger by USB, then run:
