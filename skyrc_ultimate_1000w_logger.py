@@ -39,17 +39,17 @@ VALUES_REPLY_LEN_LONG = 41
 
 
 ############## Configuration   #####################
-NUMBER_OF_CELLS = 4
+NUMBER_OF_CELLS =  0 
 LOG_FOR_SET_TIME = False # If you for example never activate the charger, and only want to log idle state, set to True
 SECONDS_TO_LOG = 60 # seconds to log if LOG_FOR_SET_TIME is set to true, (will also limit the log in ACTIVE state for same time).
 
 # Wait time before ending the program, and how much to log after ACTIVE status ends.
 LISTEN_FOR_ACTIVATION_TIME = 2*60 # 2 min to listen for charger activation before ending the program.
-POST_ACTIVE_STATE_LOG_TIME = 1*60 # 1 min to log data after ACTIVE status is ended.
+POST_ACTIVE_STATE_LOG_TIME = 5*60 # 1 min to log data after ACTIVE status is ended.
 NO_REPLY_TIMEOUT = 30 # stop the ACTIVE logging if the charger sends no values for this many seconds.
 
 # What and where to log:
-LOG_FILE = Path("charge_log.csv")
+LOG_FILE = Path("lead_battery_charge_log_1.csv")
 LOG_COLUMNS = (['timestamp', 'status', 'charge_total', 'time', 'volt_total', 'current',
                 'system_temp'] + [f'volt_{i}' for i in range(NUMBER_OF_CELLS)])
 # can also use 'port' and 'raw_tail', as well as up to 8 cells (any extra cells will just be noise)
