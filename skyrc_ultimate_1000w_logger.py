@@ -49,7 +49,7 @@ POST_ACTIVE_STATE_LOG_TIME = 5*60 # 1 min to log data after ACTIVE status is end
 NO_REPLY_TIMEOUT = 30 # stop the ACTIVE logging if the charger sends no values for this many seconds.
 
 # What and where to log:
-LOG_FILE = Path("lead_battery_charge_log_1.csv")
+LOG_FILE = Path("lead_battery_charge_log_2.csv")
 LOG_COLUMNS = (['timestamp', 'status', 'charge_total', 'time', 'volt_total', 'current',
                 'system_temp'] + [f'volt_{i}' for i in range(NUMBER_OF_CELLS)])
 # can also use 'port' and 'raw_tail', as well as up to 8 cells (any extra cells will just be noise)
