@@ -7,13 +7,18 @@ There are two ways to use the script,
 
 For option (1) set LOG_FOR_SET_TIME to True, and decide SECONDS_TO_LOG. For option (2) set 
 LOG_FOR_SET_TIME to False, and decide for how many seconds to log after the charge is complete by 
-setting the POST_ACTIVE_STATE_LOG_TIME. 
+setting the POST_ACTIVE_STATE_LOG_TIME.
+
+Each run writes a new CSV named <base>_<YYYY-MM-DD_HHMMSS>.csv, from the local time at program start:
+    python skyrc_ultimate_1000w_logger.py [base_name]
+If base_name is not given, LOG_BASE_NAME is used.
 
 Based on the example charging script from https://pypi.org/project/py-skyrc-charger/ 
 sjurbarndon@proton.me
 2026-12-07
 """
 
+import argparse
 import csv
 import queue
 import time
@@ -49,8 +54,7 @@ POST_ACTIVE_STATE_LOG_TIME = 5*60 # 1 min to log data after ACTIVE status is end
 NO_REPLY_TIMEOUT = 30 # stop the ACTIVE logging if the charger sends no values for this many seconds.
 
 # What and where to log:
-LOG_FILE = Path("lead_battery_discharge_log_from_full_1p2a_v2.csv")
-#LOG_FILE = Path("lead_battery_charge_log_topup_6a.csv")
+LOG_BASE_NAME = "lead_battery_discharge"  # default base name; the log file is <base>_<YYYY-MM-DD_HHMMSS>.csv
 LOG_COLUMNS = (['timestamp', 'status', 'charge_total', 'time', 'volt_total', 'current',
                 'system_temp'] + [f'volt_{i}' for i in range(NUMBER_OF_CELLS)])
 # can also use 'port' and 'raw_tail', as well as up to 8 cells (any extra cells will just be noise)
@@ -97,6 +101,24 @@ def rec_data_callback_sample(data: ChargerResponse):
     responses.put((time.time(), data))
     if data.is_error:
         print(f"{data.command}: error: {data.error_str}")
+
+
+def make_log_path(base_name: str) -> Path:
+    """Build the log file path '<base>_<YYYY-MM-DD_HHMMSS>.csv' from the current local time.
+
+    Parameters
+    ----------
+    base_name : str
+        Base part of the file name; a trailing '.csv' is dropped.
+
+    Returns
+    -------
+    Path
+        Path of the new log file, relative to the working directory.
+    """
+    base_name = base_name.removesuffix('.csv')
+    stamp = datetime.now().strftime('%Y-%m-%d_%H%M%S')
+    return Path(f"{base_name}_{stamp}.csv")
 
 
 def open_log(path: Path):
@@ -228,10 +250,18 @@ def read_version_and_settings(charger: Charger):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Log SkyRC Ultimate 1000W values to a new CSV file.")
+    parser.add_argument('base_name', nargs='?', default=LOG_BASE_NAME,
+                        help=f"base of the log file name (default: {LOG_BASE_NAME}); "
+                             "the date and time are appended automatically")
+    args = parser.parse_args()
+    log_path = make_log_path(args.base_name)
+
     charger = Charger(rec_data_callback_sample, device_index=0)
     charger.connect()
     rows: list[dict] = []
-    log_file, writer = open_log(LOG_FILE)
+    log_file, writer = open_log(log_path)
+    print(f"logging to {log_path.resolve()}")
 
     try:
         time.sleep(1.0)
@@ -253,4 +283,4 @@ if __name__ == "__main__":
     df = pd.DataFrame(rows, columns=LOG_COLUMNS)
     df['timestamp'] = pd.to_datetime(df['timestamp'])
     print(df)
-    print(f"logged {len(rows)} rows to {LOG_FILE.resolve()}")
+    print(f"logged {len(rows)} rows to {log_path.resolve()}")
