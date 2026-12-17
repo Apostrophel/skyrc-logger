@@ -50,7 +50,7 @@ SECONDS_TO_LOG = 60 # seconds to log if LOG_FOR_SET_TIME is set to true, (will a
 
 # Wait time before ending the program, and how much to log after ACTIVE status ends.
 LISTEN_FOR_ACTIVATION_TIME = 2*60 # 2 min to listen for charger activation before ending the program.
-POST_ACTIVE_STATE_LOG_TIME = 5*60 # 1 min to log data after ACTIVE status is ended.
+POST_ACTIVE_STATE_LOG_TIME = 60*60 # 60 min to log data after ACTIVE status is ended.
 NO_REPLY_TIMEOUT = 30 # stop the ACTIVE logging if the charger sends no values for this many seconds.
 
 # What and where to log:
